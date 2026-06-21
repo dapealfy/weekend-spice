@@ -1,0 +1,18 @@
+# dependencies
+node_modules/
+
+# Vercel
+.vercel/
+
+# misc
+.DS_Store
+*.log
+
+# screenshots / scratch files (not part of the deployable site)
+screenshot.jpg
+test-screenshot.png
+
+# editor
+.vscode/
+.idea/
+.vercel

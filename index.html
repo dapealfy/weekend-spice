@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF8EE">
+  <meta name="description" content="A weekend challenge generator. Spin the wheel, get a fresh step-by-step challenge, and actually do it. Never repeats.">
+
+  <title>Spin the Spice — never-boring weekends</title>
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎲%3C/text%3E%3C/svg%3E">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+
+  <!-- Challenge pool (load all 3 parts BEFORE the aggregator) -->
+  <script src="js/challenges-1.js"></script>
+  <script src="js/challenges-2.js"></script>
+  <script src="js/challenges-3.js"></script>
+  <script src="js/challenges.js"></script>
+
+  <!-- Logic -->
+  <script src="js/storage.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</head>
+
+<body>
+  <div class="app">
+
+    <!-- ============ HEADER ============ -->
+    <header class="app__header">
+      <div class="brand">
+        <span class="brand__dot" aria-hidden="true"></span>
+        <span>Spin the Spice</span>
+      </div>
+      <button id="dark-toggle" class="icon-btn" type="button" aria-label="Toggle dark mode" aria-pressed="false">🌙</button>
+    </header>
+
+    <!-- ============ HERO ============ -->
+    <section class="lede">
+      <h1 class="lede__title">Don't know what to do this weekend?</h1>
+      <p class="lede__sub">Spin the wheel. Get a fresh step-by-step challenge. Actually do it.</p>
+    </section>
+
+    <!-- ============ STATS ============ -->
+    <nav class="stats" aria-label="Your stats">
+      <span class="stat">🔥 <strong id="streak">0</strong> streak</span>
+      <span class="stat">🎯 <strong id="done-count">0</strong> done</span>
+      <span class="stat">🎲 <strong id="spin-count">0</strong> spins</span>
+    </nav>
+
+    <!-- ============ FILTERS ============ -->
+    <section class="filters" id="filters" aria-label="Filter challenges"></section>
+
+    <!-- ============ MAIN: wheel + history ============ -->
+    <main class="main">
+
+      <section aria-label="Spin and your challenge">
+        <div class="wheel-wrap">
+          <div id="wheel-mount"></div>
+        </div>
+
+        <div id="challenge-host" style="margin-top: 20px;">
+          <div class="host-card" style="text-align:center;">
+            <p style="color: var(--text-soft); margin-bottom: 4px;">Your challenge will appear here</p>
+            <p style="font-size: 13px; color: var(--text-muted);">Tap the <strong>SPIN</strong> button to start.</p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="Your history">
+        <h2 class="section-title">Past weekends</h2>
+        <div id="history-host"></div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- ============ COMPLETE MODAL ============ -->
+  <div id="complete-modal" class="modal modal--hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal__card">
+      <h3 class="modal__title" id="modal-title">How was it?</h3>
+      <p class="modal__sub">A tiny reflection makes the memory stick.</p>
+
+      <div class="modal__field">
+        <label>Rating</label>
+        <div class="modal__rating" id="modal-rating-stars" role="radiogroup" aria-label="Rate from 1 to 5 stars">
+          <button type="button" class="modal__star" data-val="1" aria-label="1 star">★</button>
+          <button type="button" class="modal__star" data-val="2" aria-label="2 stars">★</button>
+          <button type="button" class="modal__star" data-val="3" aria-label="3 stars">★</button>
+          <button type="button" class="modal__star" data-val="4" aria-label="4 stars">★</button>
+          <button type="button" class="modal__star" data-val="5" aria-label="5 stars">★</button>
+        </div>
+        <select id="modal-rating" hidden>
+          <option value="0">No rating</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+        </select>
+      </div>
+
+      <div class="modal__field">
+        <label for="modal-note">One line about it (optional)</label>
+        <textarea id="modal-note" class="modal__note" placeholder="What surprised you? What would you change?"></textarea>
+      </div>
+
+      <div class="modal__actions">
+        <button id="modal-skip" type="button" class="btn btn--ghost">Skip</button>
+        <button id="modal-save" type="button" class="btn btn--primary">Save 🎉</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // wire modal rating stars: clicking a star sets the hidden select value
+    // and toggles the visual "on" state for all stars up to that index.
+    // App.js can dispatch a 'change' event on the select to force a repaint.
+    (function () {
+      const container = document.getElementById('complete-modal');
+      if (!container) return;
+      const starEls = container.querySelectorAll('.modal__star');
+      const hidden = document.getElementById('modal-rating');
+      function paint(v) {
+        starEls.forEach((s, j) => s.classList.toggle('modal__star--on', j < v));
+      }
+      starEls.forEach((b, i) => {
+        b.addEventListener('click', () => {
+          const v = i + 1;
+          hidden.value = String(v);
+          paint(v);
+        });
+      });
+      hidden.addEventListener('change', () => {
+        paint(parseInt(hidden.value, 10) || 0);
+      });
+      paint(parseInt(hidden.value, 10) || 0);
+    })();
+  </script>
+</body>
+</html>
